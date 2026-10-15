@@ -1,0 +1,62 @@
+/* Фон страницы — нежный, как бумага, но не чистый белый */
+:host {
+    display: block;
+    min-height: 100vh;
+    padding: 24px 16px;
+    background-color: #f7f5f0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+/* Заголовок месяца */
+h1 {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 600;
+    color: #222;
+    margin-bottom: 20px;
+    letter-spacing: 0.5px;
+}
+
+/* Контейнер календаря — чистый белый, с лёгкой тенью */
+.calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0;
+    max-width: 520px;
+    margin: 0 auto;
+    background-color: #ffffff;
+    border: 1px solid #000;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* Ячейка дня */
+.cell {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #000;
+    font-size: 15px;
+    color: #000;
+    background-color: #ffffff;
+    /* Компенсация двойных границ между ячейками */
+    margin: -0.5px;
+}
+
+/* Дни из соседних месяцев — приглушённые */
+.other-month {
+    color: #c0c0c0;
+    background-color: #fbfbfb;
+}
+
+/* Выходные — суббота и воскресенье */
+.weekend {
+    background-color: #f0f4f8;
+    color: #33475b;
+}
+
+/* Выходные из соседних месяцев — комбинируем приглушение */
+.other-month.weekend {
+    background-color: #f5f7f9;
+    color: #b8c4d0;
+}

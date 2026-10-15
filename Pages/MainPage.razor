@@ -1,0 +1,42 @@
+﻿@page "/"
+@layout EmptyLayout
+<h1>@currentMonth.ToString("MMMM yyyy", new System.Globalization.CultureInfo("ru-RU"))</h1>
+
+<div class="calendar">
+    @foreach (var day in days)
+    {
+        <div class="cell
+            @(day.Month != currentMonth.Month ? "other-month" : "")
+            @(IsWeekend(day) ? "weekend" : "")">
+            @day.Day
+        </div>
+    }
+</div>
+
+@code {
+    private DateOnly currentMonth;
+    private DateOnly today;
+    private DateOnly[] days;
+    private static bool IsWeekend(DateOnly d) =>
+    d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday;
+
+    protected override void OnInitialized()
+    {
+        today = DateOnly.FromDateTime(DateTime.Today);
+        currentMonth = new DateOnly(today.Year, today.Month, 1);
+        days = BuildDays(currentMonth);
+    }
+
+    private static DateOnly[] BuildDays(DateOnly month)
+    {
+        var first = new DateOnly(month.Year, month.Month, 1);
+        int offset = ((int)first.DayOfWeek + 6) % 7;
+        var start = first.AddDays(-offset);
+
+        var result = new DateOnly[42];
+        for (int i = 0; i < 42; i++)
+            result[i] = start.AddDays(i);
+
+        return result;
+    }
+}

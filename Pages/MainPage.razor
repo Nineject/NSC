@@ -1,24 +1,36 @@
 ﻿@page "/"
 @layout EmptyLayout
-<h1>@currentMonth.ToString("MMMM yyyy", new System.Globalization.CultureInfo("ru-RU"))</h1>
 
-<div class="calendar">
-    @foreach (var day in days)
-    {
-        <div class="cell
-            @(day.Month != currentMonth.Month ? "other-month" : "")
-            @(IsWeekend(day) ? "weekend" : "")">
-            @day.Day
+<div class="page">
+    <div class="calendar-wrapper">
+        <h1>@currentMonth.ToString("MMMM yyyy", new System.Globalization.CultureInfo("ru-RU"))</h1>
+
+        <div class="calendar">
+            <div class="weekday-header">Пн</div>
+            <div class="weekday-header">Вт</div>
+            <div class="weekday-header">Ср</div>
+            <div class="weekday-header">Чт</div>
+            <div class="weekday-header">Пт</div>
+            <div class="weekday-header weekend-header">Сб</div>
+            <div class="weekday-header weekend-header">Вс</div>
+
+            @foreach (var day in days)
+            {
+                <div class="cell
+                    @(day.Month != currentMonth.Month ? "other-month" : "")
+                    @(IsWeekend(day) ? "weekend" : "")
+                    @(day == today ? "today" : "")">
+                    @day.Day
+                </div>
+            }
         </div>
-    }
+    </div>
 </div>
 
 @code {
     private DateOnly currentMonth;
     private DateOnly today;
-    private DateOnly[] days;
-    private static bool IsWeekend(DateOnly d) =>
-    d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday;
+    private DateOnly[] days = Array.Empty<DateOnly>();
 
     protected override void OnInitialized()
     {
@@ -39,4 +51,7 @@
 
         return result;
     }
+
+    private static bool IsWeekend(DateOnly d) =>
+        d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday;
 }

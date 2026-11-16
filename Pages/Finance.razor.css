@@ -1,0 +1,135 @@
+/* Контейнер страницы */
+.finance-container {
+    padding: 40px;
+    max-width: 600px; /* Ограничиваем ширину формы на ПК */
+    margin: 0 auto; /* Центрируем форму по горизонтали */
+    display: flex;
+    flex-direction: column;
+    gap: 24px; /* Расстояние между блоками */
+    font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+h1 {
+    font-size: 32px;
+    color: #2c2c2c;
+    margin: 0;
+}
+
+/* Группа ввода (лейбл + инпут) */
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+    .input-group label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #666;
+    }
+
+/* Стилизация самого инпута */
+.finance-input {
+    padding: 14px 16px;
+    font-size: 16px;
+    border: 1px solid #d1d1d1;
+    border-radius: 8px;
+    background-color: #ffffff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+}
+
+    /* Эффект при фокусе (когда кликнули в инпут) */
+    .finance-input:focus {
+        border-color: #b08858; /* Наш "золотой" акцент из календаря */
+        box-shadow: 0 0 0 3px rgba(176, 136, 88, 0.15);
+    }
+
+    /* Убираем стандартные стрелочки у number-инпута (опционально, для красоты) */
+    .finance-input::-webkit-outer-spin-button,
+    .finance-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .finance-input[type=number] {
+        -moz-appearance: textfield;
+    }
+
+/* Стилизация кнопки */
+.save-btn {
+    padding: 14px 24px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: #2c2c2c; /* Темный, как сайдбар */
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+    align-self: flex-start; /* Кнопка не растягивается на всю ширину */
+}
+
+    .save-btn:hover {
+        background-color: #444;
+    }
+
+    .save-btn:active {
+        transform: scale(0.98); /* Эффект нажатия */
+    }
+/* Группировка полей в строку (для ПК) */
+.row-group {
+    display: flex;
+    gap: 20px;
+}
+
+/* На телефонах поля встанут друг под другом */
+@media (max-width: 600px) {
+    .row-group {
+        flex-direction: column;
+        gap: 16px;
+    }
+}
+
+/* Стили для переключателя */
+.toggle-group {
+    margin: 10px 0;
+}
+
+.toggle-label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    gap: 10px;
+}
+
+.toggle-text {
+    font-size: 16px;
+    color: #2c2c2c;
+    user-select: none;
+}
+
+/* Стилизация самого чекбокса (делаем его чуть крупнее) */
+.toggle-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #2c2c2c; /* Темный цвет в стиле кнопки */
+    cursor: pointer;
+}
+
+/* Плавное появление блока с авансом */
+.advance-block {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

@@ -1,0 +1,75 @@
+﻿@page "/finance"
+@inject Services.FinanceState SFinance
+@inject Services.NotificationService Notification
+
+<div class="finance-container">
+    <h1>Финансы</h1>
+
+    <!-- Зарплата и день зарплаты -->
+    <div class="row-group">
+        <div class="input-group">
+            <label for="salary">Заработная плата</label>
+            <input type="number" @bind="salary" id="salary" class="finance-input" placeholder="Введите сумму" />
+        </div>
+        <div class="input-group">
+            <label for="salaryDay">День получения</label>
+            <input type="number" @bind="salaryDay" id="salaryDay" class="finance-input" placeholder="Например, 10" min="1" max="31" />
+        </div>
+    </div>
+
+    <!-- Переключатель аванса-->
+    <div class="toggle-group">
+        <label class="toggle-label">
+            <input type="checkbox" @bind="hasAdvance" />
+            <span class="toggle-text">Зарплата разбита на два платежа (аванс)?</span>
+        </label>
+    </div>
+
+    <!-- Блок с авансом (появляется по условию) -->
+    @if (hasAdvance)
+    {
+        <div class="row-group advance-block">
+            <div class="input-group">
+                <label for="advance">Сумма аванса</label>
+                <input type="number" @bind="advance" id="advance" class="finance-input" placeholder="Введите сумму" />
+            </div>
+            <div class="input-group">
+                <label for="advanceDay">День аванса</label>
+                <input type="number" @bind="advanceDay" id="advanceDay" class="finance-input" placeholder="Например, 25" min="1" max="31" />
+            </div>
+        </div>
+    }
+
+    <button class="save-btn" @onclick="Save">Сохранить</button>
+</div>
+
+@code {
+    private bool hasAdvance = false;
+    private int salaryDay;
+    private int advanceDay;
+    private decimal salary;
+    private decimal advance;
+
+    private void Save()
+    {
+        try
+        {
+            SFinance.Salary = salary;
+            SFinance.SalaryDay = salaryDay;
+            if(hasAdvance)
+            {
+                SFinance.Advance = advance;
+                SFinance.AdvanceDay = advanceDay;
+            }
+            Notification.ShowSuccess("Данные успешно сохранены!");
+        }
+        catch(ArgumentException ex)
+        {
+            Notification.ShowError(ex.Message);
+        }
+        catch(Exception ex)
+        {
+            Notification.ShowError("Произошла непредвиденная ошибка: "+ ex.Message);
+        }
+    }
+}

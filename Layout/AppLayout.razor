@@ -1,0 +1,41 @@
+﻿@inherits LayoutComponentBase
+@using NSC.Components
+
+<Toast />
+
+<div class="app-layout @(isMenuOpen ? "menu-open" : "")">
+
+    <!-- Кнопка-бургер (видна только на телефонах) -->
+    <button class="burger-btn" @onclick="ToggleMenu">
+        ☰
+    </button>
+
+    <!-- Сам сайдбар -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            Меню
+        </div>
+        <nav>
+            <a href="/" class="menu-item">Календарь</a>
+            <a href="/finance" class="menu-item">Финансы</a>
+        </nav>
+    </aside>
+
+    <!-- Область для дочерних страниц (Календарь, Финансы) -->
+    <main class="content">
+        @Body
+    </main>
+
+    <!-- Затемнение фона на телефоне при открытом меню -->
+    <div class="overlay" @onclick="ToggleMenu"></div>
+
+</div>
+
+@code {
+    private bool isMenuOpen = false;
+
+    private void ToggleMenu()
+    {
+        isMenuOpen = !isMenuOpen;
+    }
+}

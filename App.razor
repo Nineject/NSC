@@ -1,6 +1,8 @@
-﻿<Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+﻿<Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)"/>
-        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(Layout.AppLayout)" />
     </Found>
+    <NotFound>
+        <p style="padding: 40px;">Страница не найдена. <a href="/">На главную</a></p>
+    </NotFound>
 </Router>

@@ -1,7 +1,7 @@
 ﻿@inherits LayoutComponentBase
 @using NSC.Components
-
-<Toast />
+@inject Services.AuthService AuthService
+@inject NavigationManager NavManager
 
 <div class="app-layout @(isMenuOpen ? "menu-open" : "")">
 
@@ -31,8 +31,20 @@
 
 </div>
 
+
+
+
 @code {
     private bool isMenuOpen = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthService.CheckAuth();
+        if(!AuthService.IsAuthorized && !NavManager.Uri.Contains("/login"))
+        {
+            NavManager.NavigateTo("/login");
+        }
+    }
 
     private void ToggleMenu()
     {

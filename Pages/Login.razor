@@ -1,0 +1,54 @@
+﻿@page "/login"
+@layout EmptyLayout
+@inject NavigationManager NavManager
+@inject Services.AuthService AuthService
+@inject Services.NotificationService Notification
+
+<div class="login-container">
+    <div class="login-card">
+        <h2>Вход в систему</h2>
+
+        <div class="input-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" class="login-input" @bind="email" placeholder="your@email.com" />
+        </div>
+
+        <div class="input-group">
+            <label for="password">Пароль</label>
+            <input type="password" id="password" class="login-input" @bind="password" placeholder="••••••••" />
+        </div>
+
+        <button class="login-btn" @onclick="LogInCalendar">
+            Войти
+        </button>
+    </div>
+</div>
+
+
+@code {
+    private string email = "";
+    private string password = "";
+
+    private async Task LogInCalendar()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+            {
+                Notification.ShowError("Заполните все поля");
+                return;
+            }
+            await AuthService.Login(email, password);
+            NavManager.NavigateTo("/");
+        }
+        catch (Microsoft.JSInterop.JSException ex)
+        {
+            Notification.ShowError("Неверная почта или пароль");
+        }
+        catch (Exception ex)
+        {
+            Notification.ShowError("Непредвиденная ошибка входа");
+        }
+    }
+
+}

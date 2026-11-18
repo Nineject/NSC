@@ -1,6 +1,8 @@
 ﻿@page "/finance"
 @inject Services.FinanceState SFinance
 @inject Services.NotificationService Notification
+@inject Services.DbService Db
+@using DTOs;
 
 <div class="finance-container">
     <h1>Финансы</h1>
@@ -50,17 +52,20 @@
     private decimal salary;
     private decimal advance;
 
-    private void Save()
+    private async Task Save()
     {
         try
         {
             SFinance.Salary = salary;
             SFinance.SalaryDay = salaryDay;
+            SFinance.HasAdvance = hasAdvance;
             if(hasAdvance)
             {
                 SFinance.Advance = advance;
                 SFinance.AdvanceDay = advanceDay;
             }
+
+            await Db.SaveAsync("UserN", "SalaryInformation", SFinance.ToDTO());
             Notification.ShowSuccess("Данные успешно сохранены!");
         }
         catch(ArgumentException ex)
@@ -71,5 +76,14 @@
         {
             Notification.ShowError("Произошла непредвиденная ошибка: "+ ex.Message);
         }
+    }
+
+    protected override void OnInitialized()
+    {
+        hasAdvance = SFinance.HasAdvance;
+        salaryDay = SFinance.SalaryDay;
+        advanceDay = SFinance.AdvanceDay;
+        salary = SFinance.Salary;
+        advance = SFinance.Advance;
     }
 }

@@ -2,48 +2,59 @@
 @using NSC.Components
 @inject Services.AuthService AuthService
 @inject NavigationManager NavManager
+@inject Services.DbService Db
+@inject Services.FinanceState SFinance
+@using NSC.DTOs
 
-<div class="app-layout @(isMenuOpen ? "menu-open" : "")">
+@if (!isReady)
+{
+    <div style="display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f6f3ee;">
+        <p style="color: #666; font-family: 'Segoe UI', sans-serif;">Загрузка...</p>
+    </div>
+}
+else
+{
+    <div class="app-layout @(isMenuOpen ? "menu-open" : "")">
+        <button class="burger-btn" @onclick="ToggleMenu">☰</button>
 
-    <!-- Кнопка-бургер (видна только на телефонах) -->
-    <button class="burger-btn" @onclick="ToggleMenu">
-        ☰
-    </button>
+        <aside class="sidebar">
+            <div class="sidebar-header">Меню</div>
+            <nav>
+                <a href="/" class="menu-item">Календарь</a>
+                <a href="/finance" class="menu-item">Финансы</a>
+            </nav>
+        </aside>
 
-    <!-- Сам сайдбар -->
-    <aside class="sidebar">
-        <div class="sidebar-header">
-            Меню
-        </div>
-        <nav>
-            <a href="/" class="menu-item">Календарь</a>
-            <a href="/finance" class="menu-item">Финансы</a>
-        </nav>
-    </aside>
+        <main class="content">
+            @Body
+        </main>
 
-    <!-- Область для дочерних страниц (Календарь, Финансы) -->
-    <main class="content">
-        @Body
-    </main>
-
-    <!-- Затемнение фона на телефоне при открытом меню -->
-    <div class="overlay" @onclick="ToggleMenu"></div>
-
-</div>
+        <div class="overlay" @onclick="ToggleMenu"></div>
+    </div>
+}
 
 
 
 
 @code {
     private bool isMenuOpen = false;
+    private bool isReady = false;
 
     protected override async Task OnInitializedAsync()
     {
         await AuthService.CheckAuth();
-        if(!AuthService.IsAuthorized && !NavManager.Uri.Contains("/login"))
+        if(!AuthService.IsAuthorized)
         {
             NavManager.NavigateTo("/login");
+            return;
         }
+
+        var dto = await Db.LoadAsync<FinanceDTO>("UserN", "SalaryInformation");
+        if(dto != null)
+        {
+            SFinance.ApplyFromDTO(dto);
+        }
+        isReady = true;
     }
 
     private void ToggleMenu()

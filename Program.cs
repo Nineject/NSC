@@ -11,5 +11,6 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 builder.Services.AddScoped<FinanceState>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<DbService>();
 
 await builder.Build().RunAsync();

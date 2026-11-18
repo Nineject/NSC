@@ -1,4 +1,6 @@
-﻿namespace NSC.Services
+﻿using NSC.DTOs;
+
+namespace NSC.Services
 {
     public class FinanceState
     {
@@ -7,7 +9,6 @@
         public bool HasAdvance { get; set; }
         private int salaryDay;
         private int advanceDay;
-        public decimal TotalMonthlyIncome => HasAdvance ? (Salary + Advance) : Salary;
 
         public decimal Salary
         {
@@ -71,5 +72,31 @@
             }
         }
 
+        public FinanceDTO ToDTO() => new()
+        {
+            Salary = salary,
+            SalaryDay = salaryDay,
+            HasAdvance = HasAdvance,
+            Advance = HasAdvance ? advance : 0,
+            AdvanceDay = HasAdvance ? advanceDay : 0
+        };
+
+        public void ApplyFromDTO(FinanceDTO dto)
+        {
+            salary = dto.Salary;
+            salaryDay = dto.SalaryDay;
+            if(dto.HasAdvance)
+            {
+                HasAdvance = dto.HasAdvance;
+                Advance = dto.Advance;
+                AdvanceDay = dto.AdvanceDay;
+            }
+            else
+            {
+                HasAdvance = false;
+                advance = 0;
+                advanceDay = 0;
+            }
+        }
     }
 }

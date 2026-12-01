@@ -1,0 +1,250 @@
+﻿@page "/expenses/limits"
+@using NSC.Enums
+@using NSC.DTOs
+@inject Services.ExpenseState SExpense
+@inject Services.SavingState SSave
+@inject Services.BudgetCalculator Calc
+@inject Services.DbService Db
+@inject Services.NotificationService Notification
+
+<div class="limits-container">
+    <div class="header-row">
+        <h1>Лимиты</h1>
+        <div class="free-budget-badge">
+            Свободный бюджет: <strong>@Calc.FreeBudget BYN</strong>
+        </div>
+        @{
+            var transferable = Math.Min(Calc.FreeBudget, SSave.CurrentBalance);
+        }
+        @if (transferable > 0)
+        {
+            <button class="secondary-btn" @onclick="() => TransferFreeToSavings(transferable)">
+                Отложить свободные @transferable BYN в сбережения
+            </button>
+        }
+
+    </div>
+
+    <!-- 1. Форма создания / обновления лимита -->
+    <div class="card">
+        <h2>@(isEditing ? $"Редактирование: {selectedCategory}" : "Новый конверт")</h2>
+
+        <div class="form-grid @(isEditing ? "cols-3" : "cols-2")">
+            <div class="input-group">
+                <label for="limitCat">Категория</label>
+                <select id="limitCat" @bind="selectedCategory" class="form-input" disabled="@isEditing">
+                    @foreach (var cat in limitCategories)
+                    {
+                        <option value="@cat">@cat</option>
+                    }
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="maxAmount">Лимит на цикл (BYN)</label>
+                <input type="number" id="maxAmount" @bind="maxAmount" class="form-input" placeholder="Например, 500" />
+            </div>
+
+            @if (isEditing)
+            {
+                <div class="input-group">
+                    <label for="remAmount">Текущий остаток (только трансфер)</label>
+                    <input type="number" id="remAmount" value="@remainingAmount" class="form-input readonly-input" readonly />
+                </div>
+            }
+        </div>
+
+        <div class="btn-row">
+            <button class="primary-btn" @onclick="SaveLimit">Сохранить лимит</button>
+            @if (isEditing)
+            {
+                <button type="button" class="cancel-btn" @onclick="ResetForm">Отмена</button>
+            }
+        </div>
+    </div>
+
+    <!-- 2. Блок перевода средств между конвертами -->
+    @if (SExpense.Limits.Count >= 2)
+    {
+        <div class="card transfer-card">
+            <h2>Перевод между конвертами</h2>
+            <div class="form-grid cols-3">
+                <div class="input-group">
+                    <label for="fromCat">Откуда списать</label>
+                    <select id="fromCat" @bind="transferFrom" class="form-input">
+                        @foreach (var lim in SExpense.Limits)
+                        {
+                            <option value="@lim.TypeOfLimit">@lim.TypeOfLimit (@lim.RemainingAmount BYN)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="toCat">Куда зачислить</label>
+                    <select id="toCat" @bind="transferTo" class="form-input">
+                        @foreach (var lim in SExpense.Limits)
+                        {
+                            <option value="@lim.TypeOfLimit">@lim.TypeOfLimit (@lim.RemainingAmount BYN)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="transferSum">Сумма (BYN)</label>
+                    <input type="number" id="transferSum" @bind="transferAmount" class="form-input" placeholder="100" />
+                </div>
+            </div>
+
+            <button class="secondary-btn" @onclick="TransferMoney">Перевести</button>
+        </div>
+    }
+
+    <!-- 3. Список текущих конвертов с прогресс-барами -->
+    <div class="list-section">
+        <h2>Активные конверты</h2>
+
+        @if (!SExpense.Limits.Any())
+        {
+            <div class="empty-state">Конверты лимитов пока не настроены</div>
+        }
+        else
+        {
+            <div class="limits-grid">
+                @foreach (var item in SExpense.Limits)
+                {
+                    var percent = item.MaxAmount > 0 ? Math.Clamp((item.RemainingAmount / item.MaxAmount) * 100, 0, 100) : 0;
+                    <div class="limit-item" @onclick="() => SelectForEdit(item)">
+                        <div class="limit-top">
+                            <span class="limit-title">@item.TypeOfLimit</span>
+                            <button class="delete-btn" title="Удалить"
+                                    @onclick="() => DeleteLimit(item.TypeOfLimit)"
+                                    @onclick:stopPropagation="true">
+                                ✕
+                            </button>
+                        </div>
+
+                        <div class="limit-amounts">
+                            <span class="rem-val">@item.RemainingAmount BYN</span>
+                            <span class="max-val">из @item.MaxAmount BYN</span>
+                        </div>
+
+                        <div class="progress-bar">
+                            <div class="progress-fill @(percent < 20 ? "low" : "")" style="width: @percent.ToString("0")%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code{
+    private readonly ExpenseCategory[] limitCategories =
+    {
+
+        ExpenseCategory.Досуг,
+        ExpenseCategory.Питание
+    };
+
+    private ExpenseCategory selectedCategory = ExpenseCategory.Досуг;
+    private decimal maxAmount;
+    private decimal remainingAmount;
+    private bool isEditing = false;
+
+    private ExpenseCategory transferFrom = ExpenseCategory.Досуг;
+    private ExpenseCategory transferTo = ExpenseCategory.Питание;
+    private decimal transferAmount;
+
+    private void SelectForEdit(LimitDTO item)
+    {
+        selectedCategory = item.TypeOfLimit;
+        maxAmount = item.MaxAmount;
+        remainingAmount = item.RemainingAmount;
+        isEditing = true;
+    }
+
+    private void ResetForm()
+    {
+        selectedCategory = ExpenseCategory.Досуг;
+        maxAmount = 0;
+        remainingAmount = 0;
+        isEditing = false;
+    }
+
+    private async Task SaveLimit()
+    {
+        try
+        {
+            SExpense.AddOrUpdateLimit(selectedCategory, maxAmount, Calc.FreeBudget);
+            SSave.FreeBudget = Calc.FreeBudget;
+            var limTask = Db.SaveAsync("UserN", "Limits", SExpense.ToLimitsDTO());
+            var finTask = Db.SaveAsync("UserN", "FinanceInformation", SSave.ToDTO());
+            await Task.WhenAll(limTask, finTask);
+            ResetForm();
+            Notification.ShowSuccess("Данные успешно сохранены!");
+        }
+        catch (ArgumentException ex)
+        {
+            Notification.ShowError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Notification.ShowError("Произошла непредвиденная ошибка: " + ex.Message);
+        }
+    }
+
+    private async Task DeleteLimit(ExpenseCategory category)
+    {
+        try
+        {
+            SExpense.DeleteLimit(category);
+            SSave.FreeBudget = Calc.FreeBudget;
+            var limTask = Db.SaveAsync("UserN", "Limits", SExpense.ToLimitsDTO());
+            var finTask = Db.SaveAsync("UserN", "FinanceInformation", SSave.ToDTO());
+            await Task.WhenAll(limTask, finTask);
+            if (isEditing && selectedCategory == category)
+            {
+                ResetForm();
+            }
+            Notification.ShowSuccess("Лимит удален");
+        }
+        catch (Exception ex)
+        {
+            Notification.ShowError("Ошибка при удалении: " + ex.Message);
+        }
+    }
+
+    private async Task TransferMoney()
+    {
+        try
+        {
+            SExpense.TransferBetweenLimits(transferFrom, transferTo, transferAmount);
+            await Db.SaveAsync("UserN", "Limits", SExpense.ToLimitsDTO());
+            transferAmount = 0;
+            Notification.ShowSuccess("Средства успешно переведены!");
+        }
+        catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
+        {
+            Notification.ShowError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Notification.ShowError("Произошла непредвиденная ошибка: " + ex.Message);
+        }
+    }
+    private async Task TransferFreeToSavings(decimal amount)
+    {
+        try
+        {
+            Calc.MoveFreeBudgetToSavings(amount);
+            SSave.FreeBudget = Calc.FreeBudget;
+            await Db.SaveAsync("UserN", "FinanceInformation", SSave.ToDTO());
+            Notification.ShowSuccess($"Переведено {amount} BYN в сбережения!");
+        }
+        catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
+        {
+            Notification.ShowError(ex.Message);
+        }
+    }
+
+}

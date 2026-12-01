@@ -1,0 +1,136 @@
+﻿@page "/expenses/daily"
+@using NSC.Enums
+@using NSC.DTOs
+@inject Services.ExpenseState SExpense
+@inject Services.SavingState SSave
+@inject Services.BudgetCalculator Calc
+@inject Services.DbService Db
+@inject Services.NotificationService Notification
+
+<div class="daily-container">
+    <div class="header-row">
+        <h1>Дневные траты</h1>
+    </div>
+
+    <!-- Форма добавления / просмотра траты -->
+    <div class="card">
+        <div class="form-grid">
+            <div class="input-group">
+                <label for="expTitle">Название</label>
+                <input type="text" id="expTitle" @bind="title" class="form-input" placeholder="Например, Кофе или Продукты" />
+            </div>
+
+            <div class="input-group">
+                <label for="expCat">Категория</label>
+                <select id="expCat" @bind="selectedCategory" class="form-input">
+                    @foreach (var cat in dailyCategories)
+                    {
+                        <option value="@cat">@cat</option>
+                    }
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="expVal">Сумма (BYN)</label>
+                <input type="number" id="expVal" @bind="amount" class="form-input" placeholder="0.00" />
+            </div>
+
+            <div class="input-group">
+                <label for="expDate">Дата</label>
+                <input type="date" id="expDate" @bind="expenseDate" class="form-input" />
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button class="primary-btn" @onclick="AddExpense">Добавить трату</button>
+            @if (isInspecting)
+            {
+                <button type="button" class="cancel-btn" @onclick="ResetForm">Очистить</button>
+            }
+        </div>
+    </div>
+
+    <!-- Список карточек трат (только название, дата и сумма) -->
+    <div class="list-section">
+        <h2>История трат</h2>
+
+        @if (!SExpense.Expenses.Any())
+        {
+            <div class="empty-state">Трат пока не зафиксировано</div>
+        }
+        else
+        {
+            <div class="expense-list">
+                @foreach (var item in SExpense.Expenses.OrderByDescending(x => x.Date))
+                {
+                    <div class="expense-item" @onclick="() => InspectExpense(item)">
+                        <div class="expense-info">
+                            <span class="expense-title">@item.NameOfExpense</span>
+                            <span class="expense-meta">@item.Date.ToString("dd.MM.yyyy")</span>
+                        </div>
+                        <span class="expense-cost">-@item.Value BYN</span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly ExpenseCategory[] dailyCategories =
+    {
+        ExpenseCategory.Досуг,
+        ExpenseCategory.Питание,
+        ExpenseCategory.Прочее
+    };
+
+    private string title = "";
+    private ExpenseCategory selectedCategory = ExpenseCategory.Питание;
+    private decimal amount;
+    private DateOnly expenseDate = DateOnly.FromDateTime(DateTime.Today);
+    private bool isInspecting = false;
+
+    private void InspectExpense(ExpenseDTO item)
+    {
+        title = item.NameOfExpense;
+        selectedCategory = item.TypeOfExpense;
+        amount = item.Value;
+        expenseDate = item.Date;
+        isInspecting = true;
+    }
+
+    private void ResetForm()
+    {
+        title = "";
+        selectedCategory = ExpenseCategory.Питание;
+        amount = 0;
+        expenseDate = DateOnly.FromDateTime(DateTime.Today);
+        isInspecting = false;
+    }
+
+    private async Task AddExpense()
+    {
+        try
+        {
+            var dto = Calc.ProcessDailyExpense(title, selectedCategory, amount, expenseDate);
+            SSave.FreeBudget = Calc.FreeBudget;
+
+            var addTask = Db.AddAsync("ExpensesN", dto);
+            var limTask = Db.SaveAsync("UserN", "Limits", SExpense.ToLimitsDTO());
+            var finTask = Db.SaveAsync("UserN", "FinanceInformation", SSave.ToDTO());
+
+            await Task.WhenAll(addTask, limTask, finTask);
+
+            ResetForm();
+            Notification.ShowSuccess("Трата успешно записана!");
+        }
+        catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
+        {
+            Notification.ShowError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Notification.ShowError("Ошибка при сохранении: " + ex.Message);
+        }
+    }
+}

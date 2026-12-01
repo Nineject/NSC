@@ -1,0 +1,198 @@
+﻿@page "/expenses/fixed"
+@using NSC.Enums
+@using NSC.DTOs
+@inject Services.ExpenseState SExpense
+@inject Services.SavingState SSave
+@inject Services.BudgetCalculator Calc
+@inject Services.DbService Db
+@inject Services.NotificationService Notification
+
+
+<div class="fixed-container">
+    <!-- Шапка с заголовком и свободным бюджетом -->
+    <div class="header-row">
+        <h1>Обязательные платежи</h1>
+        <div class="free-budget-badge">
+            Свободный бюджет: <strong>@Calc.FreeBudget BYN</strong>
+        </div>
+    </div>
+
+    <!-- Карточка формы добавления -->
+    <div class="card">
+        <h2>Новый платеж</h2>
+
+        <div class="form-grid">
+            <div class="input-group">
+                <label for="category">Категория</label>
+                <select id="category" @bind="selectedCategory" class="form-input">
+                    @foreach (var cat in fixedCategories)
+                    {
+                        <option value="@cat">@cat</option>
+                    }
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="cost">Сумма (BYN)</label>
+                <input type="number" id="cost" @bind="cost" class="form-input" placeholder="Например, 150" />
+            </div>
+
+            <div class="input-group">
+                <label for="day">День списания</label>
+                <input type="number" id="day" @bind="dayOfPayment" class="form-input" placeholder="1–31" min="1" max="31" />
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button class="primary-btn" @onclick="SaveFixedExpense">Сохранить платеж</button>
+        </div>
+    </div>
+
+    <!-- Список добавленных платежей -->
+    <div class="list-section">
+        <h2>Текущие платежи</h2>
+
+        @if (!SExpense.FixedExpenses.Any())
+        {
+            <div class="empty-state">Обязательные платежи пока не добавлены</div>
+        }
+        else
+        {
+            <div class="expense-list">
+                @foreach (var item in SExpense.FixedExpenses)
+                {
+                    <div class="expense-item">
+                        <div class="expense-info">
+                            <span class="expense-title">@item.NameOfFE</span>
+                            <span class="expense-meta">
+                                Списание: @item.DayOfPayment-го числа •
+                                <span style="color: @(item.IsPaid ? "#2e7d32" : "#b08858"); font-weight: 600;">
+                                    @(item.IsPaid ? "Оплачено" : "Ожидает оплаты")
+                                </span>
+                            </span>
+                        </div>
+
+                        <div class="expense-actions">
+                            <span class="expense-cost">@item.Cost BYN</span>
+
+                            @if (!item.IsPaid)
+                            {
+                                <button class="pay-btn"
+                                        @onclick="() => TogglePaid(item.NameOfFE)"
+                                        @onclick:stopPropagation="true">
+                                    Оплатить
+                                </button>
+                            }
+                            else
+                            {
+                                <button class="pay-btn paid"
+                                        @onclick="() => TogglePaid(item.NameOfFE)"
+                                        @onclick:stopPropagation="true">
+                                    ✓ Оплачено
+                                </button>
+                            }
+
+                            <button class="delete-btn" title="Удалить"
+                                    @onclick="() => DeleteFixedExpense(item.NameOfFE)"
+                                    @onclick:stopPropagation="true">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly ExpenseCategory[] fixedCategories =
+    {
+        ExpenseCategory.Транспорт,
+        ExpenseCategory.Коммунальные,
+        ExpenseCategory.Жильё,
+        ExpenseCategory.Сбережения,
+        ExpenseCategory.Образование,
+        ExpenseCategory.Кредиты,
+        ExpenseCategory.Интернет
+    };
+
+    private ExpenseCategory selectedCategory = ExpenseCategory.Коммунальные;
+    private decimal cost;
+    private int dayOfPayment;
+
+    private async Task SaveFixedExpense()
+    {
+        try
+        {
+            SExpense.AddOrUpdateFixedExpense(selectedCategory, cost, dayOfPayment, Calc.FreeBudget);
+            await SavingFunction();
+            cost = 0;
+            dayOfPayment = 0;
+            Notification.ShowSuccess("Данные успешно сохранены!");
+        }
+        catch (ArgumentException ex)
+        {
+            Notification.ShowError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Notification.ShowError("Произошла непредвиденная ошибка: " + ex.Message);
+        }
+    }
+
+    private async Task DeleteFixedExpense(ExpenseCategory category)
+    {
+        try
+        {
+            SExpense.DeleteFixedExpense(category);
+            await SavingFunction();
+            Notification.ShowSuccess("Платеж удален");
+        }
+        catch (Exception ex)
+        {
+            Notification.ShowError("Ошибка при удалении: " + ex.Message);
+        }
+    }
+
+    private void SelectForEdit(FixedExpenseDTO item)
+    {
+        selectedCategory = item.NameOfFE;
+        cost = item.Cost;
+        dayOfPayment = item.DayOfPayment;
+    }
+
+    private async Task SavingFunction()
+    {
+        var savItem = SExpense.FixedExpenses.FirstOrDefault(x => x.NameOfFE == ExpenseCategory.Сбережения);
+        SSave.FreeBudget = Calc.FreeBudget;
+
+        var feTask = Db.SaveAsync("UserN", "FixedExpenses", SExpense.ToFixedExpensesDTO());
+        var finTask = Db.SaveAsync("UserN", "FinanceInformation", SSave.ToDTO());
+        await Task.WhenAll(feTask, finTask);
+    }
+
+    private async Task TogglePaid(ExpenseCategory category)
+    {
+        try
+        {
+            Calc.ToggleFixedExpensePaid(category);
+            SSave.FreeBudget = Calc.FreeBudget;
+
+            var feTask = Db.SaveAsync("UserN", "FixedExpenses", SExpense.ToFixedExpensesDTO());
+            var finTask = Db.SaveAsync("UserN", "FinanceInformation", SSave.ToDTO());
+            await Task.WhenAll(feTask, finTask);
+
+            Notification.ShowSuccess("Статус оплаты обновлен!");
+        }
+        catch (InvalidOperationException ex)
+        {
+            Notification.ShowError(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Notification.ShowError("Ошибка при обновлении: " + ex.Message);
+        }
+    }
+
+}

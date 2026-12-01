@@ -1,0 +1,212 @@
+.daily-container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 20px;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: #2c2c2c;
+    display: flex;
+    flex-direction: column;
+    height: 100vh; 
+    box-sizing: border-box;
+}
+
+.header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 40px; 
+    margin-bottom: 20px;
+    flex-shrink: 0;
+}
+
+h1 {
+    font-size: 26px;
+    margin: 0;
+}
+
+h2 {
+    font-size: 18px;
+    margin: 0 0 14px 0;
+}
+
+.badges-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.badge {
+    background-color: #eae4da;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+    .badge.accent {
+        background-color: #2c2c2c;
+        color: #ffffff;
+    }
+
+.card {
+    background-color: #ffffff;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 14px;
+    align-items: end;
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+    .input-group label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #666;
+    }
+
+.form-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 12px;
+    font-size: 14px;
+    border: 1px solid #d1d1d1;
+    border-radius: 8px;
+    outline: none;
+    background-color: #fff;
+}
+
+    .form-input:focus {
+        border-color: #b08858;
+        box-shadow: 0 0 0 3px rgba(176, 136, 88, 0.15);
+    }
+
+.btn-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.primary-btn {
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: #2c2c2c;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+    .primary-btn:hover {
+        background-color: #444;
+    }
+
+.cancel-btn {
+    padding: 11px 18px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #555;
+    background-color: #eaeaea;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.list-section {
+    margin-top: 26px;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 32px;
+    background-color: #ffffff;
+    border-radius: 12px;
+    color: #888;
+    border: 1px dashed #d1d1d1;
+}
+
+.list-section {
+    margin-top: 26px;
+    display: flex;
+    flex-direction: column;
+    flex: 1; /* Занимает всё оставшееся место */
+    min-height: 0; /* Важно для работы скролла во flex-контейнере */
+}
+
+    /* Заголовок списка — фиксируем */
+    .list-section h2 {
+        flex-shrink: 0;
+        margin-bottom: 14px;
+    }
+
+.expense-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto; /* Включаем вертикальный скролл */
+    padding-right: 5px; /* Чтобы скроллбар не прилипал к карточкам */
+    flex: 1; /* Растягиваем на всё оставшееся место */
+}
+
+.expense-item {
+    background-color: #ffffff;
+    padding: 14px 18px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    border: 1px solid transparent;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+    .expense-item:hover {
+        border-color: #b08858;
+    }
+
+.expense-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.expense-title {
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.expense-meta {
+    font-size: 13px;
+    color: #777;
+}
+
+.expense-cost {
+    font-weight: 700;
+    font-size: 16px;
+    color: #c0392b;
+}
+
+@media (max-width: 720px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .primary-btn, .cancel-btn {
+        width: 100%;
+    }
+}

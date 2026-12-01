@@ -81,13 +81,14 @@ namespace NSC.Services
             AdvanceDay = HasAdvance ? advanceDay : 0
         };
 
-        public void ApplyFromDTO(FinanceDTO dto)
+        public void ApplyFromDTO(FinanceDTO? dto)
         {
-            salary = dto.Salary;
-            salaryDay = dto.SalaryDay;
-            if(dto.HasAdvance)
+            if (dto == null) return;
+            Salary = dto.Salary;
+            SalaryDay = dto.SalaryDay;
+            HasAdvance = dto.HasAdvance;
+            if (dto.HasAdvance)
             {
-                HasAdvance = dto.HasAdvance;
                 Advance = dto.Advance;
                 AdvanceDay = dto.AdvanceDay;
             }

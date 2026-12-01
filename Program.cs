@@ -12,5 +12,8 @@ builder.Services.AddScoped<FinanceState>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<DbService>();
+builder.Services.AddScoped<ExpenseState>();
+builder.Services.AddScoped<SavingState>();
+builder.Services.AddScoped<BudgetCalculator>();
 
 await builder.Build().RunAsync();

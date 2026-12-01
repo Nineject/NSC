@@ -133,3 +133,24 @@ h1 {
         transform: translateY(0);
     }
 }
+
+.header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+    .header-row h1 {
+        margin: 0;
+    }
+
+.free-budget-badge {
+    background-color: #eae4da;
+    color: #2c2c2c;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+}

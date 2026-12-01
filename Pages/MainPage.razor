@@ -1,57 +1,260 @@
 ﻿@page "/"
 @layout AppLayout
+@using NSC.Enums
+@using NSC.DTOs
+@inject Services.FinanceState SFinance
+@inject Services.ExpenseState SExpense
+@inject Services.SavingState SSave
+@inject Services.BudgetCalculator Calc
 
 <div class="page">
-    <div class="calendar-wrapper">
-        <h1>@currentMonth.ToString("MMMM yyyy", new System.Globalization.CultureInfo("ru-RU"))</h1>
-
-        <div class="calendar">
-            <div class="weekday-header">Пн</div>
-            <div class="weekday-header">Вт</div>
-            <div class="weekday-header">Ср</div>
-            <div class="weekday-header">Чт</div>
-            <div class="weekday-header">Пт</div>
-            <div class="weekday-header weekend-header">Сб</div>
-            <div class="weekday-header weekend-header">Вс</div>
-
-            @foreach (var day in days)
-            {
-                <div class="cell
-                    @(day.Month != currentMonth.Month ? "other-month" : "")
-                    @(IsWeekend(day) ? "weekend" : "")
-                    @(day == today ? "today" : "")">
-                    @day.Day
+    <div class="dashboard-layout">
+        
+        <!-- ЛЕВАЯ / ОСНОВНАЯ КОЛОНКА: Верхний HUD дня + Адвент-календарь -->
+        <div class="main-column">
+            
+            <!-- Верхняя панель (HUD) выбранного дня -->
+            <div class="day-hud-card">
+                <div class="hud-header">
+                    <div>
+                        <span class="hud-subtitle">План на @selectedDay.ToString("dd MMMM", ruCulture) @(selectedDay == today ? "(Сегодня)" : "")</span>
+                        <div class="hud-total">@DailyTotalAllowance <span>BYN на день</span></div>
+                    </div>
+                    @if (selectedDay != today)
+                    {
+                        <button class="today-reset-btn" @onclick="() => selectedDay = today">Вернуться к сегодня</button>
+                    }
                 </div>
-            }
+
+                @if (SExpense.Limits.Any())
+                {
+                    <div class="daily-bars-list">
+                        @foreach (var lim in SExpense.Limits)
+                        {
+                            var progress = Calc.GetCategoryDailyProgress(lim.TypeOfLimit, selectedDay);
+                            var percent = progress.DailyNorm > 0
+                                ? Math.Clamp((progress.DailyRemaining / progress.DailyNorm) * 100, 0, 100)
+                                : 0;
+
+                            <div class="daily-bar-item">
+                                <div class="bar-label-row">
+                                    <span class="bar-cat-name">@GetCategoryIcon(lim.TypeOfLimit) @lim.TypeOfLimit</span>
+                                    <span class="bar-values">
+                                        <strong>@progress.DailyRemaining</strong> / @progress.DailyNorm BYN
+                                    </span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-fill @(percent < 25 ? "low" : "")" style="width: @percent.ToString("0")%"></div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="hud-empty">Настройте лимиты в меню, чтобы видеть дневную норму по категориям</div>
+                }
+
+                <!-- События выбранного дня (если есть ЗП, обязательный платёж или траты) -->
+                @{
+                    var dayFixed = GetFixedForDay(selectedDay);
+                    var dayExpenses = SExpense.Expenses.Where(x => x.Date == selectedDay).ToList();
+                    bool isPayday = IsSalaryOrAdvanceDay(selectedDay);
+                }
+                @if (isPayday || dayFixed.Any() || dayExpenses.Any())
+                {
+                    <div class="day-events-strip">
+                        @if (isPayday)
+                        {
+                            <span class="event-pill income">$ День выплаты зарплаты / аванса</span>
+                        }
+                        @foreach (var fe in dayFixed)
+                        {
+                            <span class="event-pill @(fe.IsPaid ? "paid" : "due")">
+                                ⚡ @fe.NameOfFE: @fe.Cost BYN @(fe.IsPaid ? "(Оплачено)" : "")
+                            </span>
+                        }
+                        @foreach (var exp in dayExpenses)
+                        {
+                            <span class="event-pill spent">
+                                @GetCategoryIcon(exp.TypeOfExpense) @exp.NameOfExpense: -@exp.Value BYN
+                            </span>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Сетка адвент-календаря -->
+            <div class="calendar-wrapper">
+                <div class="calendar-title-row">
+                    <h1>@currentMonth.ToString("MMMM yyyy", ruCulture)</h1>
+                    <div class="legend">
+                        <span><i class="dot income"></i> ЗП ($)</span>
+                        <span><i class="dot due"></i> Платёж (⚡)</span>
+                    </div>
+                </div>
+
+                <div class="calendar">
+                    <div class="weekday-header">Пн</div>
+                    <div class="weekday-header">Вт</div>
+                    <div class="weekday-header">Ср</div>
+                    <div class="weekday-header">Чт</div>
+                    <div class="weekday-header">Пт</div>
+                    <div class="weekday-header weekend-header">Сб</div>
+                    <div class="weekday-header weekend-header">Вс</div>
+
+                    @foreach (var day in days)
+                    {
+                        bool inMonth = day.Month == currentMonth.Month;
+                        bool hasIncome = inMonth && IsSalaryOrAdvanceDay(day);
+                        var fixedList = inMonth ? GetFixedForDay(day) : new List<FixedExpenseDTO>();
+
+                        <div class="cell
+                            @(!inMonth ? "other-month" : "")
+                            @(IsWeekend(day) ? "weekend" : "")
+                            @(day == today ? "today" : "")
+                            @(day == selectedDay ? "selected" : "")"
+                             @onclick="() => SelectDay(day)">
+                            
+                            <span class="day-num">@day.Day</span>
+
+                            <!-- Единственный внутренний див с игровыми ярлыками -->
+                            <div class="cell-badges">
+                                @if (hasIncome)
+                                {
+                                    <span class="badge-icon income" title="День зарплаты">$</span>
+                                }
+                                @if (fixedList.Any())
+                                {
+                                    bool allPaid = fixedList.All(x => x.IsPaid);
+                                    <span class="badge-icon @(allPaid ? "paid" : "due")" title="Обязательный платёж">⚡</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
         </div>
+
+        <!-- ПРАВАЯ КОЛОНКА (на мобильных поднимается наверх): Баланс, ЗП, Месячные лимиты и Счета -->
+        <aside class="side-column">
+            
+            <!-- Карточка баланса и дня зарплаты -->
+            <div class="side-card hero-balance">
+                <div class="balance-block">
+                    <span class="side-label">Текущий бюджет</span>
+                    <div class="balance-amount">@SSave.CurrentBalance <span>BYN</span></div>
+                </div>
+                <div class="salary-info-row">
+                    <span>💰 Зарплата: <strong>@SFinance.SalaryDay-го</strong> (@SFinance.Salary BYN)</span>
+                    <span>📦 Резерв на Прочее: <strong>@Calc.FreeBudget BYN</strong></span>
+                    <span>🏦 Накоплено в банке: <strong>@SSave.Savings BYN</strong></span>
+
+                    @if (SFinance.HasAdvance)
+                    {
+                        <span>💵 Аванс: <strong>@SFinance.AdvanceDay-го</strong> (@SFinance.Advance BYN)</span>
+                    }
+                </div>
+            </div>
+
+            <!-- Месячные лимиты -->
+            <div class="side-card">
+                <h3>Месячные лимиты</h3>
+                @if (!SExpense.Limits.Any())
+                {
+                    <p class="side-empty">Лимиты не заданы</p>
+                }
+                else
+                {
+                    <div class="side-list">
+                        @foreach (var lim in SExpense.Limits)
+                        {
+                            <div class="side-item">
+                                <span>@GetCategoryIcon(lim.TypeOfLimit) @lim.TypeOfLimit</span>
+                                <strong>@lim.RemainingAmount <small>/ @lim.MaxAmount BYN</small></strong>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Запланированные обязательные траты -->
+            <div class="side-card">
+                <h3>Обязательные платежи</h3>
+                @if (!SExpense.FixedExpenses.Any())
+                {
+                    <p class="side-empty">Платежей нет</p>
+                }
+                else
+                {
+                    <div class="side-list">
+                        @foreach (var fe in SExpense.FixedExpenses.OrderBy(x => x.DayOfPayment))
+                        {
+                            <div class="side-item @(fe.IsPaid ? "is-paid" : "")">
+                                <div class="fe-left">
+                                    <span class="fe-day">@fe.DayOfPayment-го</span>
+                                    <span>@fe.NameOfFE</span>
+                                </div>
+                                <strong>@fe.Cost BYN @(fe.IsPaid ? "✓" : "")</strong>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+        </aside>
     </div>
 </div>
 
 @code {
+    private readonly System.Globalization.CultureInfo ruCulture = new("ru-RU");
     private DateOnly currentMonth;
     private DateOnly today;
+    private DateOnly selectedDay;
     private DateOnly[] days = Array.Empty<DateOnly>();
+
+    private decimal DailyTotalAllowance => SExpense.Limits.Sum(x => Calc.GetCategoryDailyProgress(x.TypeOfLimit, selectedDay).DailyRemaining);
 
     protected override void OnInitialized()
     {
         today = DateOnly.FromDateTime(DateTime.Today);
+        selectedDay = today;
         currentMonth = new DateOnly(today.Year, today.Month, 1);
         days = BuildDays(currentMonth);
     }
 
+    private void SelectDay(DateOnly day)
+    {
+        selectedDay = day;
+    }
+
+    private bool IsSalaryOrAdvanceDay(DateOnly day)
+    {
+        if (SFinance.Salary > 0 && day.Day == SFinance.SalaryDay) return true;
+        if (SFinance.HasAdvance && SFinance.Advance > 0 && day.Day == SFinance.AdvanceDay) return true;
+        return false;
+    }
+    private List<FixedExpenseDTO> GetFixedForDay(DateOnly day) =>
+    SExpense.FixedExpenses.Where(x => x.DayOfPayment == day.Day).ToList();
+
+    private static string GetCategoryIcon(ExpenseCategory category) => category switch
+    {
+        ExpenseCategory.Питание => "🍎",
+        ExpenseCategory.Досуг => "🎮",
+        ExpenseCategory.Прочее => "📦",
+        ExpenseCategory.Сбережения => "🏦",
+        _ => "⚡"
+    };
     private static DateOnly[] BuildDays(DateOnly month)
     {
         var first = new DateOnly(month.Year, month.Month, 1);
         int offset = ((int)first.DayOfWeek + 6) % 7;
         var start = first.AddDays(-offset);
-
         var result = new DateOnly[42];
         for (int i = 0; i < 42; i++)
             result[i] = start.AddDays(i);
-
         return result;
     }
-
     private static bool IsWeekend(DateOnly d) =>
-        d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday;
+    d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday;
 }

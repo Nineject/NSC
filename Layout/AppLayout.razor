@@ -4,6 +4,9 @@
 @inject NavigationManager NavManager
 @inject Services.DbService Db
 @inject Services.FinanceState SFinance
+@inject Services.ExpenseState SExpense
+@inject Services.SavingState SSave
+@inject Services.BudgetCalculator Calc
 @using NSC.DTOs
 
 @if (!isReady)
@@ -22,6 +25,21 @@ else
             <nav>
                 <a href="/" class="menu-item">Календарь</a>
                 <a href="/finance" class="menu-item">Финансы</a>
+                <div class="menu-group">
+                    <button type="button" class="menu-item menu-toggle" @onclick="ToggleExpensesMenu">
+                        <span>Расходы</span>
+                        <span class="arrow @(isExpensesOpen ? "open" : "")">▾</span>
+                    </button>
+
+                    @if (isExpensesOpen)
+                    {
+                        <div class="submenu">
+                            <a href="/expenses/fixed" class="submenu-item" @onclick="CloseMenu">Обязательные</a>
+                            <a href="/expenses/limits" class="submenu-item" @onclick="CloseMenu">Лимиты</a>
+                            <a href="/expenses/daily" class="submenu-item" @onclick="CloseMenu">Траты</a>
+                        </div>
+                    }
+                </div>
             </nav>
         </aside>
 
@@ -39,6 +57,7 @@ else
 @code {
     private bool isMenuOpen = false;
     private bool isReady = false;
+    private bool isExpensesOpen = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -49,16 +68,28 @@ else
             return;
         }
 
-        var dto = await Db.LoadAsync<FinanceDTO>("UserN", "SalaryInformation");
-        if(dto != null)
+        var saldto = Db.LoadAsync<FinanceDTO>("UserN", "SalaryInformation");
+        var feDto = Db.LoadAsync<ListOfFE>("UserN", "FixedExpenses");
+        var limitsDto = Db.LoadAsync<ListOfLimits>("UserN", "Limits");
+        var saveDto = Db.LoadAsync<SavingDTO>("UserN", "FinanceInformation");
+        var expDto = Db.GetAllAsync<ExpenseDTO>("ExpensesN");
+        await Task.WhenAll(saldto, feDto, limitsDto, saveDto, expDto);
+        SFinance.ApplyFromDTO(saldto.Result);
+        SExpense.ApplyFixedExpenses(feDto.Result);
+        SExpense.ApplyLimits(limitsDto.Result);
+        SSave.ApplyFromDTO(saveDto.Result);
+        SExpense.ApplyExpenses(expDto.Result);
+        if (Calc.TryAutoCreditIncome(DateTime.Today))//КОСТЫЛЬ
         {
-            SFinance.ApplyFromDTO(dto);
+            SSave.FreeBudget = Calc.FreeBudget;
+            await Db.SaveAsync("UserN", "FinanceInformation", SSave.ToDTO());
         }
+
+
         isReady = true;
     }
 
-    private void ToggleMenu()
-    {
-        isMenuOpen = !isMenuOpen;
-    }
+    private void ToggleMenu() => isMenuOpen = !isMenuOpen;
+    private void ToggleExpensesMenu() => isExpensesOpen = !isExpensesOpen;
+    private void CloseMenu() => isMenuOpen = false;
 }

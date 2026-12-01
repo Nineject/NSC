@@ -36,7 +36,7 @@
     <script type="module">
           // Import the functions you need from the SDKs you need
           import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-          import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+          import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
           import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
           // TODO: Add SDKs for Firebase products that you want to use
           // https://firebase.google.com/docs/web/setup#available-libraries
@@ -83,7 +83,17 @@
     loadDocument: async (collectionName, docId) => {
         const docSnap = await getDoc(doc(db, collectionName, docId));
         return docSnap.exists() ? JSON.stringify(docSnap.data()) : null;
-    }
+    },
+              addDocument: async (collectionName, jsonData) => { 
+                  const data = JSON.parse(jsonData);
+                  const docRef = await addDoc(collection(db, collectionName), data);
+                  return docRef.id;
+              },
+              getCollection: async (collectionName) => { 
+                  const snapshot = await getDocs(collection(db, collectionName));
+                  const items = snapshot.docs.map(d => d.data());
+                  return JSON.stringify(items);
+              }
 };
     </script>
 </body>

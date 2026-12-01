@@ -1,11 +1,17 @@
 ﻿@page "/finance"
 @inject Services.FinanceState SFinance
+@inject Services.SavingState SSave
+@inject Services.BudgetCalculator Calc
 @inject Services.NotificationService Notification
 @inject Services.DbService Db
-@using DTOs;
 
 <div class="finance-container">
-    <h1>Финансы</h1>
+    <div class="header-row">
+        <h1>Финансы</h1>
+        <div class="free-budget-badge">
+            Свободный бюджет: <strong>@Calc.FreeBudget BYN</strong>
+        </div>
+    </div>
 
     <!-- Зарплата и день зарплаты -->
     <div class="row-group">
@@ -41,9 +47,14 @@
             </div>
         </div>
     }
+    <div class="input-group" style="margin-bottom: 16px;">
+        <label for="curBalance">Текущий баланс на счетах (BYN)</label>
+        <input type="number" @bind="currentBalance" id="curBalance" class="finance-input" placeholder="Сколько денег уже есть сейчас" />
+    </div>
 
     <button class="save-btn" @onclick="Save">Сохранить</button>
 </div>
+
 
 @code {
     private bool hasAdvance = false;
@@ -51,6 +62,7 @@
     private int advanceDay;
     private decimal salary;
     private decimal advance;
+    private decimal currentBalance;
 
     private async Task Save()
     {
@@ -64,8 +76,12 @@
                 SFinance.Advance = advance;
                 SFinance.AdvanceDay = advanceDay;
             }
-
-            await Db.SaveAsync("UserN", "SalaryInformation", SFinance.ToDTO());
+            SSave.CurrentBalance = currentBalance;
+            SSave.TotalMonthlyIncome = Calc.TotalMonthlyIncome;
+            SSave.FreeBudget = Calc.FreeBudget;
+            var fininf = Db.SaveAsync("UserN", "FinanceInformation", SSave.ToDTO());
+            var salinf = Db.SaveAsync("UserN", "SalaryInformation", SFinance.ToDTO());
+            await Task.WhenAll(salinf, fininf);
             Notification.ShowSuccess("Данные успешно сохранены!");
         }
         catch(ArgumentException ex)
@@ -85,5 +101,6 @@
         advanceDay = SFinance.AdvanceDay;
         salary = SFinance.Salary;
         advance = SFinance.Advance;
+        currentBalance = SSave.CurrentBalance;
     }
 }

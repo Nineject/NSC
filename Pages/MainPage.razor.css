@@ -1,51 +1,224 @@
-/* Фон страницы — тёплый бумажный, но не белый */
 .page {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
     min-height: 100vh;
-    padding: 40px 16px;
+    padding: 28px 20px;
     background-color: #f6f3ee;
     font-family: "Segoe UI", system-ui, sans-serif;
     box-sizing: border-box;
-    overflow-y: auto;
-}
-
-/* Обёртка — центрирует и ограничивает ширину */
-.calendar-wrapper {
-    max-width: 560px;
-    width: 100%;
-}
-
-/* Заголовок месяца */
-h1 {
-    text-align: center;
-    font-size: 26px;
-    font-weight: 600;
     color: #2c2c2c;
-    margin: 0 0 24px 0;
+}
+
+.dashboard-layout {
+    max-width: 1060px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+/* === ЛЕВАЯ КОЛОНКА (HUD + Календарь) === */
+.main-column {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.day-hud-card {
+    background-color: #ffffff;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.hud-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.hud-subtitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: #8a8a8a;
+    text-transform: uppercase;
     letter-spacing: 0.5px;
 }
+
+.hud-total {
+    font-size: 28px;
+    font-weight: 700;
+    color: #2c2c2c;
+    margin-top: 2px;
+}
+
+    .hud-total span {
+        font-size: 15px;
+        font-weight: 500;
+        color: #777;
+    }
+
+.today-reset-btn {
+    background: #f4f1ea;
+    border: 1px solid #dfd7c8;
+    color: #5c4932;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.daily-bars-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.daily-bar-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.bar-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+}
+
+.bar-cat-name {
+    font-weight: 600;
+}
+
+.bar-values {
+    color: #555;
+}
+
+.progress-track {
+    width: 100%;
+    height: 8px;
+    background-color: #eeeae2;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background-color: #2e7d32;
+    border-radius: 6px;
+    transition: width 0.3s ease;
+}
+
+    .progress-fill.low {
+        background-color: #c0392b;
+    }
+
+/* Скролл именно у блока событий (трат) */
+.day-events-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #f0ece3;
+    max-height: 90px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+    .day-events-strip::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .day-events-strip::-webkit-scrollbar-thumb {
+        background-color: #d1d1d1;
+        border-radius: 4px;
+    }
+
+.event-pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+    .event-pill.income {
+        background: #fef5e7;
+        color: #b9770e;
+    }
+
+    .event-pill.due {
+        background: #fdf2f0;
+        color: #c0392b;
+    }
+
+    .event-pill.paid {
+        background: #eafaf1;
+        color: #1e8449;
+    }
+
+    .event-pill.spent {
+        background: #f2f4f4;
+        color: #424949;
+    }
+
+/* Заголовок месяца и легенда */
+.calendar-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
+    text-transform: capitalize;
+}
+
+.legend {
+    display: flex;
+    gap: 14px;
+    font-size: 13px;
+    color: #666;
+}
+
+.dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+}
+
+    .dot.income {
+        background-color: #2e7d32; /* Зеленый */
+    }
+
+    .dot.due {
+        background-color: #c0392b; /* Красный */
+    }
 
 /* Сетка календаря */
 .calendar {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     background-color: #ffffff;
-    border-radius: 12px;
+    border-radius: 14px;
     overflow: hidden;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.07);
 }
 
-/* Заголовки дней недели */
 .weekday-header {
     padding: 12px 0;
     text-align: center;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
     color: #8a8a8a;
-    letter-spacing: 0.5px;
     text-transform: uppercase;
     background-color: #fafafa;
     border-bottom: 1px solid #ececec;
@@ -62,58 +235,198 @@ h1 {
     align-items: center;
     justify-content: center;
     font-size: 15px;
-    color: #2c2c2c;
     background-color: #ffffff;
     border-right: 1px solid #f0f0f0;
     border-bottom: 1px solid #f0f0f0;
-    transition: background-color 0.15s ease;
+    transition: all 0.15s ease;
     cursor: pointer;
     user-select: none;
+    box-sizing: border-box;
+    position: relative;
 }
 
-    /* Убираем правые границы у последней колонки */
     .cell:nth-child(7n) {
         border-right: none;
     }
 
-    /* Ховер на ячейке */
     .cell:hover {
         background-color: #f5f5f0;
     }
 
-/* Дни из соседних месяцев */
 .other-month {
     color: #cfcfcf;
     background-color: #fcfcfc;
 }
 
-    .other-month:hover {
-        background-color: #f7f7f5;
-    }
-
-/* Выходные — суббота и воскресенье */
 .weekend {
     background-color: #fdf8f3;
     color: #a8743f;
 }
 
-    .weekend:hover {
-        background-color: #f8efe4;
-    }
-
-/* Выходные из соседних месяцев */
-.other-month.weekend {
-    background-color: #fdfaf6;
-    color: #d4b896;
-}
-
-/* Сегодняшний день — акцент */
 .today {
     background-color: #2c2c2c;
     color: #ffffff;
-    font-weight: 600;
+    font-weight: 700;
 }
 
     .today:hover {
-        background-color: #1a1a1a;
+        background-color: #1f1f1f;
     }
+
+.cell.selected {
+    outline: 2px solid #b08858;
+    outline-offset: -2px;
+    background-color: #fbf6ee;
+}
+
+.cell.today.selected {
+    background-color: #2c2c2c;
+    outline: 2px solid #e0b379;
+}
+
+/* Значки прижаты к низу с отступом */
+.cell-badges {
+    position: absolute;
+    bottom: 4px; /* Отступ от нижней границы */
+    left: 50%;
+    transform: translateX(-50%); /* Центрируем по горизонтали */
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    pointer-events: none;
+}
+
+.badge-icon {
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+
+    .badge-icon.income {
+        background-color: #f9e79f;
+        color: #7d6608;
+    }
+
+    .badge-icon.due {
+        background-color: #fadbd8;
+        color: #922b21;
+    }
+
+    .badge-icon.paid {
+        background-color: #d4efdf;
+        color: #196f3d;
+    }
+
+/* === ПРАВАЯ СВОДНАЯ КОЛОНКА === */
+.side-column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.side-card {
+    background-color: #ffffff;
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+    .side-card.hero-balance {
+        background-color: #2c2c2c;
+        color: #ffffff;
+    }
+
+.side-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #b5b5b5;
+}
+
+.balance-amount {
+    font-size: 30px;
+    font-weight: 700;
+    margin: 4px 0 12px 0;
+}
+
+    .balance-amount span {
+        font-size: 16px;
+        font-weight: 400;
+        color: #ccc;
+    }
+
+.salary-info-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 10px;
+    border-top: 1px solid #444;
+    font-size: 13px;
+    color: #e0e0e0;
+}
+
+h3 {
+    font-size: 16px;
+    margin: 0 0 12px 0;
+    color: #2c2c2c;
+}
+
+.side-empty {
+    font-size: 13px;
+    color: #888;
+    margin: 0;
+}
+
+.side-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.side-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f2efe9;
+}
+
+    .side-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .side-item.is-paid {
+        color: #888;
+        text-decoration: line-through;
+    }
+
+.fe-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fe-day {
+    background-color: #f4f1ea;
+    color: #5c4932;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+/* === АДАПТИВНОСТЬ === */
+@media (max-width: 860px) {
+    .dashboard-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .side-column {
+        order: -1;
+    }
+}

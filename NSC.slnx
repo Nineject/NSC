@@ -1,3 +1,4 @@
 <Solution>
-  <Project Path="NSC.csproj" />
+  <Project Path="NSC.Tests/NSC.Tests.csproj" Id="d95cd6ed-d022-4818-b467-4bf08fcdac08" />
+  <Project Path="NSC/NSC.csproj" />
 </Solution>
